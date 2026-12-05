@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import Ridge, LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from src.features import load_data, build_features
 
@@ -46,13 +48,14 @@ def plot_feature_importance(model, feature_names, top_n=8,
     plt.show() if show else plt.close()
     return importance
 
-def plot_forecast(models, test_df, target='load', days=7,
+def plot_forecast(models, test_df, target='load', days=7,year="2021",
                   title='Last 7 Days: Actual vs Predicted - India National Load',
-                  figsize=(14, 4), filename='forecast_7d_2021.png', show=True):
+                  figsize=(14, 4), show=True):
     """
     models: dict {label: fitted model} OR single model
     test_df: test set with DatetimeIndex + target column
     """
+    filename = f'forecast_{days}d_{year}.png'
     if not isinstance(models, dict):
         models = {'Predicted': models}
 
@@ -78,13 +81,13 @@ def plot_forecast(models, test_df, target='load', days=7,
 # ---------- 3. Main ----------
 def get_models():
     return {
-        'Ridge (Baseline)': Ridge(alpha=2000),
+        'Ridge (Baseline)': make_pipeline(StandardScaler(), Ridge(alpha=10.0)),
         'RandomForest': RandomForestRegressor(n_estimators=200, n_jobs=-1, random_state=42),
-        'HistGradientBoosting': HistGradientBoostingRegressor(random_state=42),
-        'LinearRegression': LinearRegression(),
+        'HistGradientBoosting': make_pipeline(StandardScaler(),HistGradientBoostingRegressor(random_state=42)),
+        'LinearRegression': make_pipeline(StandardScaler(),LinearRegression()),
     }
 
-def main(split_date='2021-01-01', days=7):
+def main(split_date='2022-01-01', days=7):
     # 1. Load + features
     df = load_data(target="National Hourly Demand")
     df = build_features(df)
@@ -120,9 +123,10 @@ def main(split_date='2021-01-01', days=7):
         test_df=test,
         target='load',
         days=days,
-        title=f'Last {days} Days: Actual vs Predicted - India National Load',
-        filename='forecast_7d_2022.png'
+        year=split_date.split("-")[0],
+        title=f'Last {days} Days: Actual vs Predicted - India National Load : date = {split_date}',
+
     )
 
 if __name__ == "__main__":
-    main(split_date='2022-01-01', days=14)
+    main(split_date='2021-01-01', days=7)
