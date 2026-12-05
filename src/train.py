@@ -129,4 +129,4 @@ def main(split_date='2022-01-01', days=7):
     )
 
 if __name__ == "__main__":
-    main(split_date='2021-01-01', days=7)
+    main(split_date='2020-01-01', days=14)
